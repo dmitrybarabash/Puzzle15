@@ -1,5 +1,6 @@
 ﻿using System;
 using System.IO;
+using System.Threading.Tasks;
 using NUnit.Framework;
 using Puzzle15.Common.DomainModel;
 using Puzzle15.TestUtilities;
@@ -274,5 +275,157 @@ public class PuzzleDomainModelTests
 
         // Act & Assert
         Assert.Throws<ArgumentException>(() => _model.AddBestScore(score, () => "Dmitrik"));
+    }
+
+    [Test]
+    public async Task AddBestScoreAsync_ShouldAddAndSaveScore_WhenScoreIsOneOfTheBestAndNameGiven()
+    {
+        // Arrange
+        var score = new Score { Moves = 100, Timer = new TimeSpan(0, 0, 1, 30) };
+
+        // Act
+        AddBestScoreResult actual = await _model.AddBestScoreAsync(score, () => Task.FromResult("Dmitrik"));
+
+        // Assert
+        var expected = new Score { Name = "Dmitrik", Moves = 100, Timer = new TimeSpan(0, 0, 1, 30) };
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(actual, Is.EqualTo(AddBestScoreResult.Added));
+            Assert.That(_bestScoresStorage.Scores, Is.EqualTo(new[] { expected }));
+        }
+    }
+
+    [Test]
+    public async Task AddBestScoreAsync_ShouldSaveScoreOnlyAfterPlayerNameIsGiven_WhenNameIsAskedAsynchronously()
+    {
+        // Arrange
+        // Пока игрок не закрыл диалог, задача с его именем не завершена
+        var playerName = new TaskCompletionSource<string>();
+        var score = new Score { Moves = 100, Timer = new TimeSpan(0, 0, 1, 30) };
+
+        // Act
+        Task<AddBestScoreResult> addBestScoreTask = _model.AddBestScoreAsync(score, () => playerName.Task);
+        int saveCountBeforeName = _bestScoresStorage.SaveCount;
+        playerName.SetResult("Dmitrik");
+        AddBestScoreResult actual = await addBestScoreTask;
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(saveCountBeforeName, Is.Zero);
+            Assert.That(actual, Is.EqualTo(AddBestScoreResult.Added));
+            Assert.That(_bestScoresStorage.SaveCount, Is.EqualTo(1));
+        }
+    }
+
+    [Test]
+    public async Task AddBestScoreAsync_ShouldNotAskPlayerName_WhenScoreIsNotOneOfTheBest()
+    {
+        // Arrange
+        for (uint i = 1; i <= BestScores.MaxCount; i++)
+            _bestScoresStorage.Scores.Add(new Score { Name = "A", Moves = i, Timer = new TimeSpan(0, 0, 10, 25) });
+        var score = new Score { Moves = 100, Timer = new TimeSpan(0, 0, 1, 30) };
+        bool isPlayerNameAsked = false;
+
+        // Act
+        AddBestScoreResult actual = await _model.AddBestScoreAsync(
+            score, () => { isPlayerNameAsked = true; return Task.FromResult("Dmitrik"); });
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(actual, Is.EqualTo(AddBestScoreResult.NotBestScore));
+            Assert.That(isPlayerNameAsked, Is.False);
+            Assert.That(_bestScoresStorage.SaveCount, Is.Zero);
+        }
+    }
+
+    [Test]
+    public async Task AddBestScoreAsync_ShouldNotSave_WhenPlayerDeclinedToEnterName()
+    {
+        // Arrange
+        var score = new Score { Moves = 100, Timer = new TimeSpan(0, 0, 1, 30) };
+
+        // Act
+        AddBestScoreResult actual = await _model.AddBestScoreAsync(score, () => Task.FromResult<string>(null));
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(actual, Is.EqualTo(AddBestScoreResult.PlayerDeclined));
+            Assert.That(_bestScoresStorage.SaveCount, Is.Zero);
+        }
+    }
+
+    [TestCase(typeof(IOException))]
+    [TestCase(typeof(UnauthorizedAccessException))]
+    [TestCase(typeof(InvalidOperationException))]
+    public async Task AddBestScoreAsync_ShouldNotAskPlayerName_WhenStorageCannotBeRead(Type exceptionType)
+    {
+        // Arrange
+        _bestScoresStorage.LoadException = (Exception)Activator.CreateInstance(exceptionType);
+        var score = new Score { Moves = 100, Timer = new TimeSpan(0, 0, 1, 30) };
+        bool isPlayerNameAsked = false;
+
+        // Act
+        AddBestScoreResult actual = await _model.AddBestScoreAsync(
+            score, () => { isPlayerNameAsked = true; return Task.FromResult("Dmitrik"); });
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(actual, Is.EqualTo(AddBestScoreResult.LoadFailed));
+            Assert.That(isPlayerNameAsked, Is.False);
+        }
+    }
+
+    [TestCase(typeof(IOException))]
+    [TestCase(typeof(UnauthorizedAccessException))]
+    [TestCase(typeof(InvalidOperationException))]
+    public async Task AddBestScoreAsync_ShouldReturnSaveFailed_WhenStorageCannotBeWritten(Type exceptionType)
+    {
+        // Arrange
+        _bestScoresStorage.SaveException = (Exception)Activator.CreateInstance(exceptionType);
+        var score = new Score { Moves = 100, Timer = new TimeSpan(0, 0, 1, 30) };
+
+        // Act
+        AddBestScoreResult actual = await _model.AddBestScoreAsync(score, () => Task.FromResult("Dmitrik"));
+
+        // Assert
+        Assert.That(actual, Is.EqualTo(AddBestScoreResult.SaveFailed));
+    }
+
+    [Test]
+    public async Task AddBestScoreAsync_ShouldThrow_WhenAskPlayerNameThrows()
+    {
+        // Arrange
+        // Ошибка в диалоге ввода имени — это ошибка в коде приложения, её нельзя молча проглатывать
+        var score = new Score { Moves = 100, Timer = new TimeSpan(0, 0, 1, 30) };
+
+        // Act & Assert
+        await Assert.ThatAsync(
+            () => _model.AddBestScoreAsync(score, () => Task.FromException<string>(new InvalidOperationException())),
+            Throws.InvalidOperationException);
+    }
+
+    [Test]
+    public void AddBestScoreAsync_ShouldThrowArgumentNullExceptionImmediately_WhenScoreIsNull()
+    {
+        // Act & Assert
+        // Ошибка вызова выбрасывается сразу при вызове, а не при ожидании задачи
+        var exception = Assert.Throws<ArgumentNullException>(
+            () => _model.AddBestScoreAsync(null, () => Task.FromResult("Dmitrik")));
+        Assert.That(exception.ParamName, Is.EqualTo("score"));
+    }
+
+    [Test]
+    public void AddBestScoreAsync_ShouldThrowArgumentNullExceptionImmediately_WhenAskPlayerNameIsNull()
+    {
+        // Arrange
+        var score = new Score { Moves = 100, Timer = new TimeSpan(0, 0, 1, 30) };
+
+        // Act & Assert
+        var exception = Assert.Throws<ArgumentNullException>(() => _model.AddBestScoreAsync(score, null));
+        Assert.That(exception.ParamName, Is.EqualTo("askPlayerNameAsync"));
     }
 }

@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Версия Windows в TargetFramework — та же, что у тестируемого проекта WinUI 3 -->
+    <TargetFramework>net11.0-windows10.0.19041.0</TargetFramework>
+
+    <AssemblyTitle>Puzzle 15 (WinUI 3, MVVM, Community Toolkit) Unit Tests</AssemblyTitle>
+
+    <!-- Архитектура та же, что у тестируемого приложения: его сборка собрана под конкретную архитектуру
+         и подгружает нативную Microsoft.WindowsAppRuntime.dll (см. ниже), поэтому и процесс тестов должен быть
+         той же разрядности. Без этого тесты собирались бы как AnyCPU (MSIL), и MSBuild в Visual Studio
+         сообщал бы о несовпадении архитектур проекта и ссылки на приложение (MSB3270). -->
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">$(NETCoreSdkRuntimeIdentifier)</RuntimeIdentifier>
+  </PropertyGroup>
+
+  <!-- Тесты проверяют ViewModel, которые не зависят от WinUI 3, поэтому запускать само приложение
+       WinUI им не нужно. Но Windows App SDK встраивает в сборку приложения инициализатор, который при ее загрузке
+       подгружает Microsoft.WindowsAppRuntime.dll. Эта библиотека попадает в папку с тестами вместе с остальным
+       выводом проекта приложения, поэтому сборку приложения можно загрузить и в процессе тестов. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Puzzle15.Common\Puzzle15.Common.csproj" />
+    <ProjectReference Include="..\..\src\Puzzle15.WinUI3.CommunityToolkit.Mvvm\Puzzle15.WinUI3.CommunityToolkit.Mvvm.csproj" />
+    <ProjectReference Include="..\Puzzle15.TestUtilities\Puzzle15.TestUtilities.csproj" />
+  </ItemGroup>
+
+</Project>

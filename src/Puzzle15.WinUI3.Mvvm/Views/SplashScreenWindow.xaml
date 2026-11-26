@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window x:Class="Puzzle15.WinUI3.Mvvm.Views.SplashScreenWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="using:Puzzle15.WinUI3.Mvvm.Views"
+        mc:Ignorable="d">
+    <!--
+        Рамку, размеры, положение и прозрачность окна в WinUI 3 нельзя задать в XAML, как в WPF
+        (WindowStyle, SizeToContent, WindowStartupLocation, Opacity), поэтому их задает код окна.
+
+        Поэтому и размер картинки здесь не задан: в WPF окно подстраивалось под картинку (SizeToContent),
+        а здесь, наоборот, картинка растягивается на всё окно, размер которого задает код.
+        Так она не обрежется, даже если при дробном масштабе экрана размер окна в пикселях округлится вниз.
+
+        ВАЖНО: Для добавленных в проект картинок не забываем установить Build Action в Content
+        и копирование в выходную папку: распакованное приложение берет их из папки с exe-файлом.
+    -->
+    <Image Stretch="Fill" Source="/Images/Puzzle15.jpg"/>
+</Window>

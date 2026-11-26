@@ -1,5 +1,6 @@
 ﻿using System;
 using System.IO;
+using System.Threading.Tasks;
 
 namespace Puzzle15.Common.DomainModel;
 
@@ -54,13 +55,43 @@ public class PuzzleDomainModel : IPuzzleDomainModel
         ArgumentNullException.ThrowIfNull(score);
         ArgumentNullException.ThrowIfNull(askPlayerName);
 
+        return CheckBestScore(score) ?? SaveBestScore(score, askPlayerName());
+    }
+
+    public Task<AddBestScoreResult> AddBestScoreAsync(Score score, Func<Task<string>> askPlayerNameAsync)
+    {
+        // Аргументы проверяем в обычном (не async) методе, чтобы ошибка вызова выбрасывалась сразу,
+        // а не пряталась в возвращаемой задаче до первого await
+        ArgumentNullException.ThrowIfNull(score);
+        ArgumentNullException.ThrowIfNull(askPlayerNameAsync);
+
+        return CheckBestScore(score) is AddBestScoreResult result
+            ? Task.FromResult(result)
+            : AskPlayerNameAndSaveBestScoreAsync(score, askPlayerNameAsync);
+    }
+
+    #endregion
+
+    // Решает, нужно ли спрашивать имя игрока. Возвращает null, если результат попадает в таблицу рекордов,
+    // или итог добавления, если спрашивать имя незачем. Общая часть AddBestScore и AddBestScoreAsync.
+    private AddBestScoreResult? CheckBestScore(Score score)
+    {
         // Перечитываем таблицу, потому что в памяти она могла ещё не загружаться или устареть
         if (!TryLoadBestScores())
             return AddBestScoreResult.LoadFailed;
         if (!BestScores.CanBeAdded(score))
             return AddBestScoreResult.NotBestScore;
+        return null;
+    }
 
-        string playerName = askPlayerName();
+    private async Task<AddBestScoreResult> AskPlayerNameAndSaveBestScoreAsync(
+        Score score, Func<Task<string>> askPlayerNameAsync) =>
+        SaveBestScore(score, await askPlayerNameAsync());
+
+    // Записывает результат в таблицу рекордов под именем игрока, если игрок не отказался его назвать.
+    // Общая часть AddBestScore и AddBestScoreAsync.
+    private AddBestScoreResult SaveBestScore(Score score, string playerName)
+    {
         if (playerName is null)
             return AddBestScoreResult.PlayerDeclined;
 
@@ -76,8 +107,6 @@ public class PuzzleDomainModel : IPuzzleDomainModel
             return AddBestScoreResult.SaveFailed;
         }
     }
-
-    #endregion
 
     // Ошибки чтения и записи файла: не читается или не сохраняется.
     // Ошибки парсинга: XmlSerializer сообщает о повреждённом файле через InvalidOperationException.

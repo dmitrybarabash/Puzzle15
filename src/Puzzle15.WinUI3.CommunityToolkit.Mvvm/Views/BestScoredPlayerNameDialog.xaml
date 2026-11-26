@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ContentDialog x:Class="Puzzle15.WinUI3.CommunityToolkit.Mvvm.Views.BestScoredPlayerNameDialog"
+               xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+               xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+               xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+               xmlns:local="using:Puzzle15.WinUI3.CommunityToolkit.Mvvm.Views"
+               xmlns:interactivity="using:Microsoft.Xaml.Interactivity"
+               xmlns:toolkit="using:CommunityToolkit.WinUI"
+               xmlns:toolkitbehaviors="using:CommunityToolkit.WinUI.Behaviors"
+               mc:Ignorable="d"
+               Style="{StaticResource DefaultContentDialogStyle}"
+               Title="Имя"
+               PrimaryButtonText="OK"
+               CloseButtonText="Отмена"
+               DefaultButton="Primary"
+               IsPrimaryButtonEnabled="{x:Bind textBoxPlayerName.(toolkit:TextBoxExtensions.IsValid), Mode=OneWay}">
+    <!--
+        Кнопки "OK" и "Отмена" — свойства самого диалога. DefaultButton="Primary" — аналог IsDefault="True"
+        у кнопки "OK" в WPF (Enter), а CloseButton закрывает диалог и по Esc, как IsCancel="True".
+        GroupBox в WinUI 3 нет, поэтому рамку вокруг содержимого рисует Border.
+
+        Кнопка "OK" доступна, только когда имя введено. В Puzzle15.WinUI3.Mvvm это проверял обработчик TextChanged,
+        а здесь — TextBoxExtensions из Windows Community Toolkit: присоединенное свойство Regex задает регулярное
+        выражение, а IsValid показывает, есть ли в тексте совпадение с ним. Выражение \S требует хотя бы один
+        непробельный символ, т. е. имя из одних пробелов не годится. К IsValid и привязан IsPrimaryButtonEnabled.
+    -->
+    <Border BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1"
+            CornerRadius="{StaticResource OverlayCornerRadius}">
+        <!-- Аналог FocusManager.FocusedElement из WPF: FocusBehavior из Windows Community Toolkit ставит курсор
+             в поле ввода имени, как только оно появится на экране. В Puzzle15.WinUI3.Mvvm это делал код диалога. -->
+        <interactivity:Interaction.Behaviors>
+            <toolkitbehaviors:FocusBehavior>
+                <toolkitbehaviors:FocusTarget Control="{x:Bind textBoxPlayerName}"/>
+            </toolkitbehaviors:FocusBehavior>
+        </interactivity:Interaction.Behaviors>
+
+        <StackPanel Margin="10">
+            <TextBlock Text="Похоже, что ваш результат попал в десятку лучших. Это надо увековечить!"
+                       FontWeight="Bold" Width="320" Margin="0,0,0,10" TextAlignment="Center" TextWrapping="Wrap"/>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Grid.Column="0" Text="Ваше имя:" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                <TextBox x:Name="textBoxPlayerName" Grid.Column="1" TabIndex="0" FontWeight="Bold"
+                         toolkit:TextBoxExtensions.Regex="\S"/>
+            </Grid>
+        </StackPanel>
+    </Border>
+</ContentDialog>
