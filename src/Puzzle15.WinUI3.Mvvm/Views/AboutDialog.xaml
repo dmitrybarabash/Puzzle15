@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ContentDialog x:Class="Puzzle15.WinUI3.Mvvm.Views.AboutDialog"
+               xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+               xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+               xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+               xmlns:local="using:Puzzle15.WinUI3.Mvvm.Views"
+               mc:Ignorable="d"
+               Style="{StaticResource DefaultContentDialogStyle}"
+               Title="О программе"
+               CloseButtonText="OK"
+               DefaultButton="Close">
+    <!--
+        Модальных окон, как ShowDialog в WPF, в WinUI 3 нет, поэтому окно "О программе" стало диалогом
+        ContentDialog. Его кнопки — свойства самого диалога: CloseButtonText вместе с DefaultButton="Close"
+        заменяют кнопку OK с IsDefault="True" и IsCancel="True" (диалог закрывается и по Enter, и по Esc).
+
+        ВАЖНО: Для добавленных в проект картинок не забываем установить Build Action в Content
+        и копирование в выходную папку: распакованное приложение берет их из папки с exe-файлом.
+    -->
+    <Border BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1"
+            CornerRadius="{StaticResource OverlayCornerRadius}">
+        <StackPanel Orientation="Horizontal" Margin="20">
+            <Image Width="119" Height="120" Margin="0,0,20,0" Source="/Images/Puzzle15.jpg"/>
+            <StackPanel Orientation="Vertical">
+                <TextBlock x:Name="textBlockProductName" Text="Пятнашки 0.0" FontWeight="Bold" FontSize="27" Margin="0,0,40,10"/>
+                <TextBlock Text="Copyright (c) 2015-2026, Дмитрий Барабаш" Margin="0,0,40,10"/>
+                <!-- В отличие от WPF, Hyperlink в WinUI 3 сам открывает NavigateUri в браузере
+                     или почтовой программе, обработчик RequestNavigate для этого не нужен -->
+                <TextBlock Margin="0,0,40,10">
+                    <Hyperlink NavigateUri="https://www.barabash.com">https://www.barabash.com</Hyperlink>
+                </TextBlock>
+                <TextBlock Margin="0,0,40,0">
+                    <Hyperlink NavigateUri="mailto:dmitry@barabash.com">dmitry@barabash.com</Hyperlink>
+                </TextBlock>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</ContentDialog>
