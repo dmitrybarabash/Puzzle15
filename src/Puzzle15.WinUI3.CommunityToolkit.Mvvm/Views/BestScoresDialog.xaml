@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ContentDialog x:Class="Puzzle15.WinUI3.CommunityToolkit.Mvvm.Views.BestScoresDialog"
+               xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+               xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+               xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+               xmlns:local="using:Puzzle15.WinUI3.CommunityToolkit.Mvvm.Views"
+               xmlns:localviewmodels="using:Puzzle15.WinUI3.CommunityToolkit.Mvvm.ViewModels"
+               xmlns:toolkitconverters="using:CommunityToolkit.WinUI.Converters"
+               mc:Ignorable="d"
+               Style="{StaticResource DefaultContentDialogStyle}"
+               Title="Лучшие результаты"
+               CloseButtonText="OK"
+               DefaultButton="Close">
+
+    <ContentDialog.Resources>
+        <!-- Конвертер из Windows Community Toolkit: форматирует значение строкой формата из ConverterParameter -->
+        <toolkitconverters:StringFormatConverter x:Key="StringFormatConverter"/>
+    </ContentDialog.Resources>
+
+    <!-- Соединяем ViewModel с нашим View -->
+    <!-- В WPF ViewModel передавалась через DataContext, а здесь ее получает конструктор диалога и отдает
+         через свойство ViewModel, к которому и привязываемся через x:Bind. В отличие от {Binding}, x:Bind
+         проверяет привязки при компиляции и не использует reflection, но привязывается не к DataContext,
+         а к свойствам самого View. Поэтому и создать ViewModel в XAML, как через Window.DataContext в WPF,
+         здесь не получится. -->
+
+    <!-- В отличие от отдельного окна в WPF, ContentDialog показывается внутри главного окна и не может быть
+         больше него. Поэтому таблица сделана компактной: при размере главного окна по умолчанию она видна
+         целиком, а если окно сделать меньше, содержимое диалога можно будет прокрутить. -->
+
+    <!-- GroupBox в WinUI 3 нет, поэтому рамку вокруг таблицы рисует Border, а заголовок "Лучшие результаты"
+         уже есть у самого диалога -->
+    <Border BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1"
+            CornerRadius="{StaticResource OverlayCornerRadius}">
+        <!-- Каждая строка — отдельный Grid. SharedSizeGroup, который в WPF выравнивал ширину столбцов во всех
+             строках, в WinUI 3 нет, поэтому у столбцов фиксированная ширина, а слишком длинное имя обрезается -->
+        <!-- ItemsControl не останавливает на себе Tab (IsTabStop="False"), как Focusable="False" в WPF -->
+        <ItemsControl Margin="10" IsTabStop="False" ItemsSource="{x:Bind ViewModel.Rows, Mode=OneTime}">
+            <ItemsControl.ItemTemplate>
+                <!-- Строки не меняются, пока диалог открыт, поэтому их свойства привязаны в режиме OneTime.
+                     В x:Bind этот режим и так по умолчанию, но для наглядности указываем его явно. -->
+                <!-- x:DataType вместо DataType в WPF: по нему x:Bind при компиляции проверяет привязки шаблона -->
+                <DataTemplate x:DataType="localviewmodels:BestScoreRowViewModel">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="50"/>
+                            <ColumnDefinition Width="190"/>
+                            <ColumnDefinition Width="100"/>
+                            <ColumnDefinition Width="85"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.Resources>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="FontWeight" Value="Bold"/>
+                                <Setter Property="Margin" Value="10,3,10,3"/>
+                                <Setter Property="TextAlignment" Value="Center"/>
+                                <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                <Setter Property="VerticalAlignment" Value="Center"/>
+                                <Setter Property="HorizontalAlignment" Value="Center"/>
+                            </Style>
+                        </Grid.Resources>
+
+                        <!-- StringFormat в x:Bind нет, поэтому номер места форматирует StringFormatConverter
+                             со строкой формата, как в WPF -->
+                        <TextBlock Grid.Column="0"
+                                   Text="{x:Bind Place, Mode=OneTime, Converter={StaticResource StringFormatConverter}, ConverterParameter='{}{0}.'}"/>
+                        <TextBlock Grid.Column="1" Text="{x:Bind Name, Mode=OneTime}"/>
+                        <TextBlock Grid.Column="2" Text="{x:Bind Moves, Mode=OneTime}"/>
+                        <TextBlock Grid.Column="3" Text="{x:Bind Timer, Mode=OneTime}"/>
+                    </Grid>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </Border>
+</ContentDialog>
